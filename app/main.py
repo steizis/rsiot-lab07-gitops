@@ -44,7 +44,7 @@ async def ready():
 
 @app.get("/")
 async def release():
-    return {"service": "telemetry", "app_version": APP_VERSION}
+    return {"service": "telemetry", "app_version": APP_VERSION, "release": "v2"}
 
 
 @app.get("/devices/{device_id}/status")

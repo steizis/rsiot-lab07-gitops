@@ -21,7 +21,7 @@ class FirmwareServiceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_release_exposes_build_version(self):
         with patch.object(main, "APP_VERSION", "source-sha"):
-            self.assertEqual(await main.release(), {"service": "telemetry", "app_version": "source-sha"})
+            self.assertEqual(await main.release(), {"service": "telemetry", "app_version": "source-sha", "release": "v2"})
 
 
 if __name__ == "__main__":
