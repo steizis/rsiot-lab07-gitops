@@ -1,0 +1,82 @@
+name: telemetry-ci
+
+on:
+  push:
+    branches: [main]
+    paths: [app/**]
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: telemetry-main
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/rsiot-lab07-telemetry
+  SOURCE_SHA: ${{ github.sha }}
+
+jobs:
+  test-build-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        working-directory: app
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest -v
+
+      - name: Authenticate to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish the source revision
+        run: |
+          docker build --build-arg "APP_VERSION=$SOURCE_SHA" \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --tag "$IMAGE:$SOURCE_SHA" app
+          docker push "$IMAGE:$SOURCE_SHA"
+
+      - name: Record the published image in Git
+        shell: bash
+        run: |
+          git fetch origin main
+          if [[ "$(git rev-parse "$SOURCE_SHA:app")" != "$(git rev-parse "origin/main:app")" ]]; then
+            echo "A newer application tree is already on main; leaving its manifests alone."
+            exit 0
+          fi
+          git switch --force-create delivery origin/main
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path("infra/deployment.yaml")
+          content = path.read_text(encoding="utf-8")
+          image = f'{os.environ["IMAGE"]}:{os.environ["SOURCE_SHA"]}'
+          updated, count = re.subn(r"(?m)^(\s*image:\s*)\S+$", lambda match: match[1] + image, content)
+          if count != 1:
+              raise SystemExit(f"Expected one container image, found {count}.")
+          path.write_text(updated, encoding="utf-8")
+          PY
+          if git diff --quiet -- infra/deployment.yaml; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add infra/deployment.yaml
+          git commit -m "Deploy telemetry $SOURCE_SHA"
+          git push origin HEAD:main

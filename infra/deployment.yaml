@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telemetry
+  namespace: gitops11
+  labels:
+    app: telemetry
+    org.bstu.course: RSIOT
+    org.bstu.variant: "11"
+    org.bstu.student.id: "230257"
+    org.bstu.student.slug: 230257-v11
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: telemetry
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: telemetry
+        org.bstu.course: RSIOT
+        org.bstu.variant: "11"
+        org.bstu.student.id: "230257"
+        org.bstu.student.slug: 230257-v11
+    spec:
+      containers:
+        - name: telemetry
+          image: ghcr.io/steizis/rsiot-lab07-telemetry:bootstrap
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8091
+          env:
+            - name: STU_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['org.bstu.student.id']
+            - name: STU_VARIANT
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['org.bstu.variant']
+            - name: TARGET_FIRMWARE_VERSION
+              valueFrom:
+                configMapKeyRef:
+                  name: telemetry-config
+                  key: TARGET_FIRMWARE_VERSION
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 96Mi
+            limits:
+              cpu: 300m
+              memory: 192Mi
