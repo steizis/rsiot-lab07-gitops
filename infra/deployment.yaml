@@ -30,7 +30,7 @@ spec:
     spec:
       containers:
         - name: telemetry
-          image: ghcr.io/steizis/rsiot-lab07-telemetry:bootstrap
+          image: ghcr.io/steizis/rsiot-lab07-gitops:bootstrap
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

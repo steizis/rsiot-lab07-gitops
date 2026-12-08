@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/rsiot-lab07-telemetry
+  IMAGE: ghcr.io/${{ github.repository_owner }}/rsiot-lab07-gitops
   SOURCE_SHA: ${{ github.sha }}
 
 jobs:
@@ -44,11 +44,11 @@ jobs:
 
       - name: Build and publish the source revision
         run: |
-          docker build --build-arg "APP_VERSION=$SOURCE_SHA" \
+          docker buildx build --platform linux/amd64 --provenance=false --sbom=false --output type=registry,oci-mediatypes=false --build-arg "APP_VERSION=$SOURCE_SHA" \
             --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
             --label "org.opencontainers.image.revision=$SOURCE_SHA" \
             --tag "$IMAGE:$SOURCE_SHA" app
-          docker push "$IMAGE:$SOURCE_SHA"
+
 
       - name: Record the published image in Git
         shell: bash

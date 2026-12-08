@@ -10,7 +10,7 @@ COPY main.py .
 
 ARG APP_VERSION=local
 ENV APP_VERSION=${APP_VERSION} PYTHONUNBUFFERED=1 PORT=8091
-LABEL org.bstu.course="RSIOT"
+LABEL org.bstu.course="RSIOT" org.opencontainers.image.source="https://github.com/steizis/rsiot-lab07-gitops"
 
 USER 10001:10001
 EXPOSE 8091
